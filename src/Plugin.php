@@ -177,7 +177,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable {
 		} elseif ( $operation instanceof UpdateOperation ) {
 			$package = $operation->getTargetPackage();
 		} else {
-			throw new \Exception( 'Unknown operation: ' . \get_class( $operation ) );
+			throw new \Exception( 'Unknown operation: ' . $operation::class );
 		}
 
 		$wordpressPackage = null;

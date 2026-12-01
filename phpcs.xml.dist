@@ -7,12 +7,10 @@
 	<!-- The minimum supported WordPress version for all sniffs which use it. -->
 	<config name="minimum_supported_wp_version" value="6.0"/>
 	<!-- The minimum PHP requirement. -->
-	<config name="testVersion" value="7.4-"/>
+	<config name="testVersion" value="8.2-"/>
 
 	<rule ref="Required">
 		<exclude name="PSR1.Files.SideEffects.FoundWithSymbols"/>
-		<!-- `$object::class` requires PHP 8.0. -->
-		<exclude name="SlevomatCodingStandard.Classes.ModernClassNameReference"/>
 	</rule>
 
 	<!-- The Composer plugin runs on the CLI, its exceptions are not rendered as HTML. -->
