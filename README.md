@@ -53,6 +53,10 @@ You can override the path(s) with the following extra in your `composer.json`:
 
 Note that the path must be relative to the `wp-config.php` file. Run `composer build-wp-config` to rebuild the `wp-config.php` file.
 
+### Reverse proxies
+
+`X-Forwarded-For` and `X-Forwarded-Proto` are not evaluated, as any client can send them. Behind a load balancer, CDN or container proxy, let the web server set `$_SERVER['REMOTE_ADDR']` and `$_SERVER['HTTPS']` for requests from the proxy only, for example with Apache's `mod_remoteip` or nginx's `real_ip` module. Alternatively, handle it in `wp-config-prepend.php`, which is loaded before `WP_HOME` is defined.
+
 ## Features
 
 * Creates `wp-config.php` one level above the WordPress installation.
