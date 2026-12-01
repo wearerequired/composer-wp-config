@@ -154,7 +154,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable {
 
 		$installationManager = $event->getComposer()->getInstallationManager();
 		$wordpressInstallDir = $installationManager->getInstallPath( $package );
-		$wpConfigFile        = dirname( $wordpressInstallDir ) . '/wp-config.php';
+		$wpConfigFile        = \dirname( $wordpressInstallDir ) . '/wp-config.php';
 
 		if ( is_file( $wpConfigFile ) ) {
 			unlink( $wpConfigFile );
@@ -224,7 +224,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable {
 			foreach ( $env_paths as $env_path ) {
 				$env_path = ltrim( $env_path, '/' );
 				if ( $env_path ) {
-					$env_paths_code[] = sprintf(
+					$env_paths_code[] = \sprintf(
 						// Don't use __DIR__ as it will cause a parse error in Composer\Plugin\PluginManager.
 						'realpath( __DI' . 'R__ . \'%s\' )', // phpcs:ignore Generic.Strings.UnnecessaryStringConcat.Found
 						'/' . ltrim( $env_path, '/' )
@@ -237,8 +237,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable {
 			$env_paths_code[] = '__DI' . 'R__'; // phpcs:ignore Generic.Strings.UnnecessaryStringConcat.Found
 		}
 
-		$source = dirname( __DIR__ ) . '/res/wp-config.tpl.php';
-		$dest   = dirname( $wordpressInstallDir ) . '/wp-config.php';
+		$source = \dirname( __DIR__ ) . '/res/wp-config.tpl.php';
+		$dest   = \dirname( $wordpressInstallDir ) . '/wp-config.php';
 
 		// Replace template variables.
 		$wpConfig = file_get_contents( $source );
