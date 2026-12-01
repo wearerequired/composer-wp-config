@@ -26,7 +26,7 @@
     }
   ],
   "require": {
-    "php": ">=7.4",
+    "php": ">=8.2",
     "composer-plugin-api": "^2.0",
     "oscarotero/env": "^2.1",
     "vlucas/phpdotenv": "^5.1"
