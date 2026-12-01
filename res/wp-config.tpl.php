@@ -30,17 +30,6 @@ if ( is_readable( __DIR__ . '/wp-config-prepend.php' ) ) {
 	require_once __DIR__ . '/wp-config-prepend.php';
 }
 
-/**
- * Adjust HTTPS and IP detection.
- */
-if ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-	$_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_FORWARDED_FOR'];
-}
-
-if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && 'https' === $_SERVER['HTTP_X_FORWARDED_PROTO'] ) {
-	$_SERVER['HTTPS'] = 'on';
-}
-
 global $table_prefix;
 
 /**
@@ -112,6 +101,81 @@ array_walk(
 	}
 );
 unset( $env_paths, $env_names, $dotenv, $variables, $variable_names );
+
+/**
+ * Trust proxy headers for HTTPS and IP detection.
+ *
+ * Any client can send X-Forwarded-* headers, so they are only evaluated when the
+ * request comes from a proxy listed in `TRUSTED_PROXIES`.
+ */
+if ( defined( 'TRUSTED_PROXIES' ) && TRUSTED_PROXIES && ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
+	$trusted_proxies  = array_filter( array_map( 'trim', explode( ',', (string) TRUSTED_PROXIES ) ) );
+	$is_trusted_proxy = static function ( string $ip ) use ( $trusted_proxies ): bool {
+		$ip = filter_var( $ip, FILTER_VALIDATE_IP ) ? inet_pton( $ip ) : false;
+		if ( false === $ip ) {
+			return false;
+		}
+
+		foreach ( $trusted_proxies as $proxy ) {
+			[ $subnet, $prefix_length ] = array_pad( explode( '/', $proxy, 2 ), 2, null );
+
+			$subnet = filter_var( $subnet, FILTER_VALIDATE_IP ) ? inet_pton( $subnet ) : false;
+			if ( false === $subnet || strlen( $subnet ) !== strlen( $ip ) ) {
+				continue;
+			}
+
+			$max_length = strlen( $ip ) * 8;
+			if ( null === $prefix_length ) {
+				$prefix_length = $max_length;
+			} elseif ( preg_match( '/^\d{1,3}$/', $prefix_length ) && (int) $prefix_length <= $max_length ) {
+				$prefix_length = (int) $prefix_length;
+			} else {
+				continue;
+			}
+
+			$bytes = intdiv( $prefix_length, 8 );
+			$bits  = $prefix_length % 8;
+			if ( substr( $ip, 0, $bytes ) !== substr( $subnet, 0, $bytes ) ) {
+				continue;
+			}
+
+			if ( 0 === $bits ) {
+				return true;
+			}
+
+			$mask = chr( ( 0xff << ( 8 - $bits ) ) & 0xff );
+			if ( ( $ip[ $bytes ] & $mask ) === ( $subnet[ $bytes ] & $mask ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	};
+
+	if ( $is_trusted_proxy( $_SERVER['REMOTE_ADDR'] ) ) {
+		if ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			// Each proxy appends its peer, so entries left of the first untrusted hop may be forged by the client.
+			$forwarded_ips = array_reverse( array_map( 'trim', explode( ',', $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+			foreach ( $forwarded_ips as $forwarded_ip ) {
+				if ( ! filter_var( $forwarded_ip, FILTER_VALIDATE_IP ) ) {
+					break;
+				}
+
+				$_SERVER['REMOTE_ADDR'] = $forwarded_ip;
+
+				if ( ! $is_trusted_proxy( $forwarded_ip ) ) {
+					break;
+				}
+			}
+		}
+
+		if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && 'https' === $_SERVER['HTTP_X_FORWARDED_PROTO'] ) {
+			$_SERVER['HTTPS'] = 'on';
+		}
+	}
+
+	unset( $trusted_proxies, $is_trusted_proxy, $forwarded_ips, $forwarded_ip );
+}
 
 /**
  * Environment settings.

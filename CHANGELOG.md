@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 * **Breaking:** Require PHP 8.2 or later.
 
+### Fixed
+* Use the rightmost untrusted address of `X-Forwarded-For` for `$_SERVER['REMOTE_ADDR']` instead of the whole header value.
+
+### Security
+* **Breaking:** `X-Forwarded-For` and `X-Forwarded-Proto` are only evaluated for requests from proxies listed in the new `TRUSTED_PROXIES` variable. Previously any client could set `$_SERVER['REMOTE_ADDR']` and `$_SERVER['HTTPS']` by sending these headers. Sites behind a reverse proxy must set `TRUSTED_PROXIES` when updating, otherwise they see the proxy IP and, if the proxy terminates TLS, lose HTTPS detection.
+
 ## [1.3.0] - 2026-09-18
 
 ### Fixed

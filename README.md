@@ -33,6 +33,7 @@ Copy [`.env.example`](res/.env.example) and save it as `.env`. By default the va
 ### List of optional variables
 
 * `_HTTPS` (Used when `$_SERVER['SERVER_NAME']` is not set, like WP-CLI. Defaults to `true`, set it to `false` to build `WP_HOME` with `http://`.)
+* `TRUSTED_PROXIES` (Comma-separated IP addresses or CIDR ranges of reverse proxies, see [Reverse proxies](#reverse-proxies).)
 
 See also the list of [default constants](#default-constants).
 
@@ -52,6 +53,16 @@ You can override the path(s) with the following extra in your `composer.json`:
 ```
 
 Note that the path must be relative to the `wp-config.php` file. Run `composer build-wp-config` to rebuild the `wp-config.php` file.
+
+### Reverse proxies
+
+`X-Forwarded-For` and `X-Forwarded-Proto` are only evaluated when the request comes from a proxy listed in `TRUSTED_PROXIES`. Then `$_SERVER['REMOTE_ADDR']` is set to the rightmost address in `X-Forwarded-For` that is not a trusted proxy itself, and `$_SERVER['HTTPS']` is set to `on` for `X-Forwarded-Proto: https`.
+
+```
+TRUSTED_PROXIES=10.0.0.0/8,2001:db8::/32
+```
+
+Without `TRUSTED_PROXIES` the headers are ignored, as any client can send them. Sites behind a load balancer, CDN or container proxy must set it, otherwise WordPress only sees the IP address of the proxy and, if the proxy terminates TLS, builds `WP_HOME` with `http://`.
 
 ## Features
 
