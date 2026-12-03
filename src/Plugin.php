@@ -37,14 +37,6 @@ class Plugin implements PluginInterface, EventSubscriberInterface, Capable {
 	protected $io;
 
 	/**
-	 * Name of the WordPress core package.
-	 *
-	 * @deprecated Use {@see Plugin::WORDPRESS_CORE_PACKAGE_TYPE} instead. WordPress core can be
-	 *             provided by more than one package, so it is detected by package type.
-	 */
-	public const WORDPRESS_CORE_PACKAGE_NAME = 'johnpbloch/wordpress-core';
-
-	/**
 	 * Type of the WordPress core package.
 	 *
 	 * Detecting core by type instead of by name supports every package that ships
