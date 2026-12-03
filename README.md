@@ -10,8 +10,10 @@ A plugin for Composer to create the WordPress configuration file which automagic
 Via Composer
 
 ```
-composer require johnpbloch/wordpress wearerequired/composer-wp-config
+composer require roots/wordpress wearerequired/composer-wp-config
 ```
+
+Any other package that installs WordPress core with the `wordpress-core` package type works as well, for example `johnpbloch/wordpress`.
 
 Copy [`.env.example`](res/.env.example) and save it as `.env`. By default the variables are searched in a `.env` file in the same directory as `wp-config.php` .
 
@@ -95,12 +97,6 @@ If the following variables are not defined they will be assigned a default value
 | `WP_CONTENT_FOLDER_NAME` | `'content'` |
 | `WP_CONTENT_DIR` | `__DIR__ . '/' . WP_CONTENT_FOLDER_NAME` |
 | `WP_CONTENT_URL` | `WP_HOME . '/' . WP_CONTENT_FOLDER_NAME` |
-
-## Planned Features
-
-* Allow to change required variables via `composer.json`.
-* Allow to change variables not used as a constant via `composer.json`.
-* Let us know what you think is missing…
 
 <br>
 
