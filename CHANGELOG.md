@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 * **Breaking:** Require PHP 8.2 or later.
 
+### Removed
+* **Breaking:** `X-Forwarded-For` and `X-Forwarded-Proto` are no longer evaluated. Any client could send these headers to spoof `$_SERVER['REMOTE_ADDR']` and `$_SERVER['HTTPS']`. Sites behind a reverse proxy must have the web server set the client IP and HTTPS, for example with `mod_remoteip` and `SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on` restricted to the proxy, or in `wp-config-prepend.php`.
+
 ## [1.3.0] - 2026-09-18
 
 ### Fixed
