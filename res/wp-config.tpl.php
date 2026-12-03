@@ -43,29 +43,66 @@ global $table_prefix;
  */
 $env_paths = apply_filters( 'required_wp_config.env_paths', ___WP_CONFIG_ENV_PATHS___ );
 $env_names = apply_filters( 'required_wp_config.env_names', [ '.env' ] );
-$dotenv    = Dotenv::createUnsafeImmutable( $env_paths, $env_names );
-$variables = $dotenv->load();
-if ( empty( $variables ) ) {
-	$dotenv    = Dotenv::createArrayBacked( $env_paths, $env_names );
+try {
+	$dotenv    = Dotenv::createUnsafeImmutable( $env_paths, $env_names );
 	$variables = $dotenv->load();
+	if ( empty( $variables ) ) {
+		$dotenv    = Dotenv::createArrayBacked( $env_paths, $env_names );
+		$variables = $dotenv->load();
+	}
+	$dotenv->required(
+		[
+			'_HTTP_HOST',
+			'DB_NAME',
+			'DB_USER',
+			'DB_PASSWORD',
+			'AUTH_KEY',
+			'SECURE_AUTH_KEY',
+			'LOGGED_IN_KEY',
+			'NONCE_KEY',
+			'AUTH_SALT',
+			'SECURE_AUTH_SALT',
+			'LOGGED_IN_SALT',
+			'NONCE_SALT',
+		]
+	)->notEmpty();
+} catch ( \Dotenv\Exception\ExceptionInterface $e ) {
+	if ( 'cli' === PHP_SAPI ) {
+		fwrite( STDERR, 'Error: ' . $e->getMessage() . PHP_EOL );
+		exit( 1 );
+	}
+
+	// Dotenv messages contain server paths and variable names, so they only go to the log.
+	error_log( 'wp-config: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	$message = match ( true ) {
+		$e instanceof \Dotenv\Exception\InvalidPathException => 'The .env file could not be found or is not readable.',
+		$e instanceof \Dotenv\Exception\ValidationException  => 'One or more required variables are missing or empty in the .env file.',
+		default                                          => 'The .env file could not be parsed.',
+	};
+	http_response_code( 500 );
+	?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>.env configuration error</title>
+	<style>
+		html { background: #f1f1f1; }
+		body { background: #fff; border: 1px solid #ccd0d4; color: #444; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; margin: 50px auto 2em; padding: 1em 2em; max-width: 700px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04); }
+		h1 { border-bottom: 1px solid #dadada; color: #666; font-size: 24px; margin: 30px 0 0; padding: 0 0 7px; }
+		p { font-size: 14px; line-height: 1.5; margin: 25px 0 20px; }
+	</style>
+</head>
+<body>
+	<h1>.env configuration error</h1>
+	<p><?php echo $message; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static string. ?> Please check the PHP error log for details.</p>
+</body>
+</html>
+	<?php
+	exit;
 }
-$variables = $dotenv->load();
-$dotenv->required(
-	[
-		'_HTTP_HOST',
-		'DB_NAME',
-		'DB_USER',
-		'DB_PASSWORD',
-		'AUTH_KEY',
-		'SECURE_AUTH_KEY',
-		'LOGGED_IN_KEY',
-		'NONCE_KEY',
-		'AUTH_SALT',
-		'SECURE_AUTH_SALT',
-		'LOGGED_IN_SALT',
-		'NONCE_SALT',
-	]
-)->notEmpty();
 
 $variable_names = array_keys( $variables );
 array_walk(
